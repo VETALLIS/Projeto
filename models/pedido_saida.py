@@ -112,7 +112,7 @@ class Item_pedido_saida(Crud_base):
     def validar_item_pedido_saida(self):
         erros = [
             Manipular.validar_vazio(self.item_pedido_saida_nome, "nome"),
-            Manipular.validar_numero_negativo(self.item_pedido_saida_quantidade, "quantidade"),
+            Manipular.validar_numero_positivo(self.item_pedido_saida_quantidade, "quantidade"),
             Manipular.validar_vazio(self.item_pedido_saida_quantidade, "quantidade"),
             Manipular.validar_vazio(self.item_pedido_saida_lote, "lote"),       
         ]          

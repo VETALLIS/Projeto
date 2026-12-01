@@ -218,7 +218,7 @@ def get_fornecedor_form():
 def get_lista_compra_form():
     return {
         "lista_compra_nome": request.form.get("nome_produto", "").strip(),
-        "lista_compra_quantidade": to_int(request.form.get("quantidade")),
+        "lista_compra_quantidade": request.form.get("quantidade", "").strip(),
         "lista_compra_valor": to_float(request.form.get("custo_compra")),
         "lista_compra_status": request.form.get("status", "Pendente").strip(),
  
@@ -262,6 +262,9 @@ ROTAS_PUBLICAS = {
 
 @app.before_request
 def exigir_login():
+    if not Usuario.buscar_por_id(session["usuario_id"]):   # use o método que você já tem
+        session.clear()
+        return redirect(url_for("novo_login"))
     if request.endpoint is None or request.endpoint in ROTAS_PUBLICAS:
         return
     if "usuario_id" not in session:
@@ -1498,19 +1501,23 @@ def gerenciar_perfil_atualizar(usuario_id):
 
     #Tenta achar o usuario pelo id, caso não for encontrado mostra a tela inicial#
     try:
-        dados_usuario = GerenciamentoPerfil.buscar_usuario_por_id(usuario_id)
+        try:
+            dados_usuario = GerenciamentoPerfil.buscar_usuario_por_id(usuario_id)
 
-        if dados_usuario.get("imagem_blob"):
-            dados_usuario["imagem_base64"] = base64.b64encode(
-                dados_usuario["imagem_blob"]
-            ).decode("utf-8")
+            if dados_usuario.get("imagem_blob"):
+                dados_usuario["imagem_base64"] = base64.b64encode(
+                    dados_usuario["imagem_blob"]
+                ).decode("utf-8")
 
-        if not dados_usuario:
-            flash("Usuario não encontrdo", "danger")
-            return redirect(url_for("novo_usuario"))
-        
+            if not dados_usuario:
+                flash("Usuario não encontrdo", "danger")
+                return redirect(url_for("novo_usuario"))
+            
 
-        return render_template("gerenciamento_perfil.html", usuario=dados_usuario)
+            return render_template("gerenciamento_perfil.html", usuario=dados_usuario)
+        except ValueError as e:
+            flash(str(e), "danger")
+            return redirect(url_for("funcionarios"))
     except ValueError as e:
         flash(str(e), "danger")
         return render_template("tela_inicial.html")
@@ -1562,7 +1569,7 @@ def gerenciar_perfil_salvar():
 # ====== Rota que exclui o usuario cadastrado no sistema, se der errado leva para o gerenciamento de perfil ======#
 @app.route("/gerenciar_perfil/excluir/<int:usuario_id>", methods=["POST"])
 def excluir_usuario(usuario_id):
-    if session.get("usuario_cargo") != "Administrador":
+    if session.get("usuario_cargo") != "adm":
         flash("Sem permissão.", "danger")
         return redirect(url_for("inicial"))
     try:

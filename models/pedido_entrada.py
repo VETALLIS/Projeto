@@ -134,7 +134,7 @@ class Item_pedido_entrada(Crud_base):
             Manipular.validar_vazio (self.item_pedido_entrada_lote, "item_pedido_entrada_lote"), #campo não pode ser vazio
             Manipular.validar_vazio (self.item_pedido_entrada_quantidade, "item_pedido_entrada_quantidade"), #campo não pode ser vazio
             Manipular.validar_vazio (self.item_pedido_entrada_valor_unitario, "item_pedido_entrada_valor_unitario"), #campo não pode ser vazio
-            Manipular.validar_numero_negativo (self.item_pedido_entrada_quantidade, "item_pedido_entrada_quantidade"), #campo não pode ter numero negativo
+            Manipular.validar_numero_positivo(self.item_pedido_entrada_quantidade, "item_pedido_entrada_quantidade"), #campo não pode ter numero negativo
             Manipular.validar_numero_negativo (self.item_pedido_entrada_valor_unitario, "item_pedido_entrada_valor_unitario"), #campo não pode ter numero negativo
             Manipular.validar_data(self.item_pedido_entrada_validade, "item_pedido_entrada_validade") #validação da data
         ]
