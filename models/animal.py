@@ -37,9 +37,11 @@ class Animal(Crud_base):
             Manipular.validar_vazio(self.animal_identificacao, "identificacao"), # verifica se os dados estão vazio
             Manipular.validar_not_caracter(self.animal_identificacao, "identificacao"),# verifica se os dados estão aceitando caractere especial
             Manipular.validar_vazio(self.animal_idade, "idade"), # verifica se os dados estão vazio
+            Manipular.validar_numero_positivo(self.animal_idade, "idade"), #verifica se o numero tem valor positivo, maior que zero
             Manipular.validar_vazio(self.animal_observacao, "observacao"), # verifica se os dados estão vazio
             Manipular.validar_vazio(self.animal_peso, "peso"), # verifica se os dados estão vazio
             Manipular.validar_numero(self.animal_peso, "peso"), # verifica se os dados estão com número
+            Manipular.validar_numero_positivo(self.animal_peso, "peso"), #verifica se o numero tem valor positivo, maior que zero
         ]
 
         return [ erro for erro in erros if erro] # Retorna  os erros 
