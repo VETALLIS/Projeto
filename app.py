@@ -46,6 +46,7 @@ def to_float(value, default=0.0):
         return float(value)
     except (TypeError, ValueError):
         return default
+
     
 
 # ====== Função de pega os dados do formulário de cadastro de animal do Front End ====== #
@@ -253,7 +254,23 @@ def get_gerenciar_perfil_form():
 def get_pesquisa_item_form():
     return request.args.get("pesquisa", "").strip()
 
+ROTAS_PUBLICAS = {
+    "index", "novo_login", "salvar_login", "logout", "static",
+    "contato_enviar", "pegar_email", "pegar_email_salvar",
+    "verifi_codigo", "atualizar_senha",
+}
 
+@app.before_request
+def exigir_login():
+    if request.endpoint is None or request.endpoint in ROTAS_PUBLICAS:
+        return
+    if "usuario_id" not in session:
+        if request.path.startswith("/api/"):
+            return jsonify(erro="não autenticado"), 401
+        return redirect(url_for("novo_login"))
+
+
+# ========= DEFINIÇÃO DAS ROTASE ENDPOINTS ========= #
 # ========= DEFINIÇÃO DAS ROTASE ENDPOINTS ========= #
 # ====== Rota inicial que leva á landingpage====== #
 @app.route("/")
@@ -317,7 +334,7 @@ def inicial():
         return redirect('/login')
 
     except ValueError as e:
-        flash(e, "danger")
+        flash(str(e), "danger")
         return render_template("tela_inicial.html")
 
 
@@ -355,7 +372,7 @@ def produtos():
 
         return render_template("produtos_cadastrados.html", produtos=produtos)
     except ValueError as e:
-        flash(e, "danger")
+        flash(str(e), "danger")
         return render_template("produtos_cadastrados.html", produtos=[])
 
 
@@ -407,7 +424,7 @@ def editar_produto(produto_id):
             return redirect(url_for('produtos'))
         return render_template("editar_produtos.html", produto=produto, produto_id=produto_id)
     except ValueError as e :
-        flash(e, "danger")
+        flash(str(e), "danger")
         return redirect(url_for('produtos'))
 
 
@@ -479,7 +496,7 @@ def informacao_produto_ver(produto_id):
         
         return render_template("informacao_produto.html", produto=produto)
     except ValueError as e:
-        flash(e, "danger")
+        flash(str(e), "danger")
         return  redirect(url_for("produtos"))
 
 
@@ -529,7 +546,7 @@ def buscar_usuario(id):
             return redirect(url_for("usuario"))
         return render_template("cadastro_usuario.html", usuario=usuario)
     except ValueError as e:
-        flash(e, "danger")
+        flash(str(e), "danger")
         return render_template("cadastro_usuario.html")
 
 
@@ -589,7 +606,7 @@ def funcionarios():
 
         return render_template("funcionarios_cadastrados.html", funcionario=funcionarios)
     except ValueError as e:
-        flash(e, "danger")
+        flash(str(e), "danger")
         return render_template("funcionarios_cadastrados.html", funcionario=[])
 
 
@@ -602,7 +619,7 @@ def sensor():
         
         return render_template("sensores_cadastrados.html", sensores=sensores)
     except ValueError as e:
-        flash(e, "danger")
+        flash(str(e), "danger")
         return render_template("sensores_cadastrados.html")
 
 
@@ -649,7 +666,7 @@ def informacao_sensor(sensor_id):
 
         return render_template("informacao_sensor.html", sensor=sensor)
     except ValueError as e :
-        flash(e, "danger")
+        flash(str(e), "danger")
         return render_template("sensores_cadastrados.html")
 
 
@@ -668,7 +685,7 @@ def editar_sensor(sensor_id):
             sensor["imagem_base64"] = ""
         return render_template("editar_sensores.html", sensor=sensor)
     except ValueError as e:
-        flash(e, "danger")
+        flash(str(e), "danger")
         return render_template("sensores_cadastrados.html")
 
 
@@ -730,7 +747,7 @@ def novo_lista_compra():
         produtos = Produto.buscar_todo_produto()
         return render_template("adiciona_itens_lista_compra.html", lista_compra=None, produtos=produtos)
     except ValueError as e:
-        flash(e, "danger")
+        flash(str(e), "danger")
         return render_template("lista_compra.html")
 
 
@@ -757,7 +774,7 @@ def salvar_lista_compra():
 
 # Rota para executar a atualização da lista de compra
 @app.route("/listar_compra/atualizar/<int:lista_compra_id>", methods=["POST"])
-def atualizar_lista_compra(id):
+def atualizar_lista_compra(lista_compra_id):
     dados = get_lista_compra_form()
     lista_compra = Lista_compra(**dados)
     erros = lista_compra.validar_lista_compra()
@@ -765,21 +782,20 @@ def atualizar_lista_compra(id):
     if erros:
         for erro in erros:
             flash(erro, "danger")
-        dados["id"] = id
+        dados["id"] = lista_compra_id
         return render_template("lista_compra.html", lista=dados)
 
     try:
-        if not Sensor.buscar_sensor(id):
-            flash("Produto não encontrado.", "danger")
+        if not Lista_compra().buscar_lista_compra_id(lista_compra_id):
+            flash("Item não encontrado.", "danger")
             return redirect(url_for("lista_compra"))
 
-        lista_compra.atualizar_lista_compra(id)
-        flash("Produtro atualizado com sucesso.", "success")
-        return redirect(url_for("lista_compra")), 200
+        lista_compra.atualizar_lista_compra(lista_compra_id)
+        flash("Item atualizado com sucesso.", "success")
+        return redirect(url_for("lista_compra"))
     except Exception as e:
-        dados["id"] = id
-        flash(f"Erro ao atualizar Produto: {e}", "danger")
-        return render_template("lista_compra.html", lista=dados)   
+        flash(f"Erro ao atualizar item: {e}", "danger")
+        return redirect(url_for("lista_compra"))  
 
 
 # ====== Excluindo itens da lista de compra ======#
@@ -910,8 +926,8 @@ def salvar_animal():
 
 # ======== Rota para renderizar a tela de animais cadastrados e se não houver renderiza a tela para cadastrar um animal ====== #
 @app.route("/animal/buscar/<int:animal_id>", methods=["GET"])
-def buscar_animal(id):
-    animal = Animal.buscar_animal_por_id(id)
+def buscar_animal(animal_id):
+    animal = Animal.buscar_animal_por_id(animal_id)
     if not animal:
         flash("Animal não encontrado.", "erro")
         return redirect(url_for("animal"))
@@ -948,7 +964,7 @@ def informacao_animal(animal_id):
         
         return render_template("informacao_animal.html", animal=animal)
     except ValueError as e:
-        flash(e, "danger")
+        flash(str(e), "danger")
         return  redirect(url_for("produtos"))
 
 
@@ -1021,10 +1037,10 @@ def editar_fornecedor(fornecedor_id):
         fornecedor = Fornecedor.buscar_por_id(fornecedor_id)
         if not fornecedor:
             flash("Fornecedor não encontrado.", "danger")
-            return redirect(url_for("novo_fornecedor"))
+            return redirect(url_for("fornecedor_novo"))
         return render_template("editar_fornecedor.html", fornecedor=fornecedor)
     except ValueError as e:
-        flash(e, "danger")
+        flash(str(e), "danger")
         return render_template("fornecedor_cadastrado.html")  
 
 
@@ -1085,7 +1101,7 @@ def informacao_pedido(pedido_id):
                                 produtos=produtos, itens=itens,
                                 tipo_pedido="entrada", pedido_id=pedido_id)
     except ValueError as e:
-        flash(e, "danger")
+        flash(str(e), "danger")
         return render_template("pedidos_cadastrado.html")
 
 
@@ -1496,7 +1512,7 @@ def gerenciar_perfil_atualizar(usuario_id):
 
         return render_template("gerenciamento_perfil.html", usuario=dados_usuario)
     except ValueError as e:
-        flash(e, "danger")
+        flash(str(e), "danger")
         return render_template("tela_inicial.html")
 
 
