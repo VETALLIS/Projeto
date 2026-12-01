@@ -33,7 +33,7 @@ def login_obrigatorio(funcao):
     def wrapper(*args, **kwargs):
         if "usuario_id" not in session:
             flash("Faça login para acessar o sistema.", "warning")
-            return redirect(url_for("login"))
+            return redirect(url_for("novo_login"))
 
         return funcao(*args, **kwargs)
 
