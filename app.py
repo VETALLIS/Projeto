@@ -208,7 +208,7 @@ def get_fornecedor_form():
         "nome": request.form.get("fornecedor_nome", "").strip(),
         "cnpj": (request.form.get("fornecedor_cnpj", "")).replace(".","").replace("-","").replace("/","").replace(" ",""),
         "endereco":(request.form.get("fornecedor_endereco")),
-        "pedido_minimo": to_float( request.form.get("fornecedor_pedido_minimo")),
+        "pedido_minimo": request.form.get("fornecedor_pedido_minimo", "").strip(),
         "tipo_produtos": request.form.get("fornecedor_tipo_produtos", "").strip(),
     }
 
