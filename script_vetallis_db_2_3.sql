@@ -154,7 +154,7 @@ CREATE TABLE IF NOT EXISTS `fornecedor` (
   `fornecedor_cnpj` VARCHAR(14) NOT NULL,
   `fornecedor_endereco` VARCHAR(100) NOT NULL,
   `fornecedor_pedido_minimo` FLOAT NOT NULL,
-  `fornecedor_tipo_produtos` VARCHAR(45) NOT NULL,
+  `fornecedor_tipo_produtos` VARCHAR(100) NOT NULL,
   PRIMARY KEY (`fornecedor_id`))
 ENGINE = InnoDB
 AUTO_INCREMENT = 10

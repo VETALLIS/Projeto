@@ -35,7 +35,6 @@ class Animal(Crud_base):
             Manipular.validar_not_caracter(self.animal_raca, "raca"),# verifica se os dados estão aceitando caractere especial
             Manipular.validar_min_caracter(self.animal_raca, "raca"),# verifica se os dados estão aceitando menos que 3 caracteres
             Manipular.validar_vazio(self.animal_identificacao, "identificacao"), # verifica se os dados estão vazio
-            Manipular.validar_not_caracter(self.animal_identificacao, "identificacao"),# verifica se os dados estão aceitando caractere especial
             Manipular.validar_vazio(self.animal_idade, "idade"), # verifica se os dados estão vazio
             Manipular.validar_numero(self.animal_idade, "idade"), # verifica se os dados estão com número
             Manipular.validar_numero_negativo(self.animal_idade, "idade"), # verifica se os dados estão com número positivo

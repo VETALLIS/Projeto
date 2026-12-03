@@ -1359,12 +1359,12 @@ def pedido_salvar():
                 item.gravar_item_pedido_entrada(numero)
 
             flash("Entrada cadastrada.", "success")
-            return redirect(url_for("pedido"))
+            return redirect(url_for("pedidos_cadastrados"))
 
         except Exception as e:
             flash(f"Erro ao cadastrar entrada: {e}", "danger")
             print(e)
-            return redirect(url_for('pedidos_cadastrados'))
+            return redirect(url_for('pedido'))
     else:
         animal = Animal.contar_animal()
         saida = Pedido_saida(**dados_saida)
@@ -1443,7 +1443,7 @@ def pedido_salvar():
                 item.gravar_item_pedido_saida(numero_saida)
 
             flash("Saída cadastrada.", "success")
-            return redirect(url_for("pedido"))
+            return redirect(url_for("pedidos_cadastrados"))
 
         except Exception as e:
             flash(f"Erro ao cadastrar saída: {e}", "danger")

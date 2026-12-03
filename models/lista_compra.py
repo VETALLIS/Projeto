@@ -29,8 +29,6 @@ class Lista_compra(Crud_base):
         erros = [
             Manipular.validar_vazio(self.lista_compra_nome, "nome"),# verifica se os dados estão vazio
             Manipular.validar_min_caracter(self.lista_compra_nome, "nome"),# verifica se os dados estão aceitando menos que 3 caracteres
-            Manipular.validar_not_caracter(self.lista_compra_nome, "nome"),# verifica se os dados estão aceitando caractere especial
-            Manipular.validar_letra(self.lista_compra_nome, "nome"),# verifica se os dados não estão com número
             Manipular.validar_vazio(self.lista_compra_quantidade, "quantidade"),# verifica se os dados estão vazio
             Manipular.validar_numero(self.lista_compra_quantidade, "quantidade"),
             Manipular.validar_numero_negativo(self.lista_compra_quantidade, "quantidade"),# verifica se os dados estão com número
