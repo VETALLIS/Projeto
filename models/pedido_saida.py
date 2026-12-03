@@ -91,7 +91,40 @@ class Pedido_saida(Crud_base):
             raise ValueError("Pedido não encontrado!")
 
         return resultado
-    
+
+
+    @classmethod
+    def excluir_com_estoque(cls, pedido_id):
+        conexao = Database.connect()
+        cursor = conexao.cursor(dictionary=True)
+        try:
+            cursor.execute("""
+            SELECT produto_produto_id, item_pedido_saida_quantidade
+            FROM item_pedido_saida
+            WHERE pedido_saida_pedido_saida_id = %s
+            """, (pedido_id,))
+            itens = cursor.fetchall()
+
+            for item in itens:
+                qtd = int(item["item_pedido_saida_quantidade"] or 0)
+                if qtd <= 0:
+                    continue
+                cursor.execute("""
+                UPDATE estoque
+                SET estoque_quantidade = estoque_quantidade + %s
+                WHERE produto_produto_id = %s
+                """, (qtd, item["produto_produto_id"]))
+
+            cursor.execute("DELETE FROM item_pedido_saida WHERE pedido_saida_pedido_saida_id = %s", (pedido_id,))
+            cursor.execute("DELETE FROM pedido_saida WHERE pedido_saida_id = %s", (pedido_id,))
+            conexao.commit()
+        except Exception:
+            conexao.rollback()
+            raise
+        finally:
+            cursor.close()
+            conexao.close()
+
 from core.crud_base import Crud_base
 from core.manipular import Manipular 
 
@@ -254,3 +287,4 @@ class Item_pedido_saida(Crud_base):
         finally:
             cursor.close()
             conexao.close()
+
