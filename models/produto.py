@@ -74,46 +74,36 @@ class Produto(Crud_base):
      # ====== Método para deletar os dados do produto ===== #
     @classmethod
     def deletar_produto(cls, id):
-        produto = cls.buscar_por_id(id) # chama o método para de buscar por id do Crud_base
-        if not produto: # verifica se foi encontrado
-            raise ValueError("Produto não encontrado") # retorna se tiver erro
-        
-        #===== começa a conexao do banco ====#
-        conexao = Database.connect() 
+        produto = cls.buscar_por_id(id)
+        if not produto:
+            raise ValueError("Produto não encontrado.")
+
+        entradas, saidas = cls.contar_pedidos_vinculados(id)
+        if entradas or saidas:
+            partes = []
+            if entradas:
+                partes.append(f"{entradas} pedido(s) de entrada")
+            if saidas:
+                partes.append(f"{saidas} pedido(s) de saída")
+            raise ValueError(
+                f"Não é possível excluir o produto \"{produto['produto_nome']}\" porque ele "
+                f"está em {' e '.join(partes)}. Exclua esses pedidos primeiro e tente novamente."
+            )
+
+        conexao = Database.connect()
         cursor = conexao.cursor()
         try:
-            # 1. Apagar os dependentes (filhos) na tabela item_pedido_saida
-            query_deletar_saidas = """
-                DELETE FROM item_pedido_saida 
-                WHERE produto_produto_id = %s
-            """
-            cursor.execute(query_deletar_saidas, (id,))
-
-            # 2. Apagar os dependentes (filhos) na tabela item_pedido_entrada
-            query_deletar_entradas = """
-                DELETE FROM item_pedido_entrada 
-                WHERE produto_produto_id = %s
-            """
-            cursor.execute(query_deletar_entradas, (id,))
-            
-            # 3. Agora sim, com os filhos apagados, deletamos o registo "Pai" na tabela estoque.
-            query_deletar_pai = "DELETE FROM estoque WHERE produto_produto_id = %s"
-            cursor.execute(query_deletar_pai, (id,))
-            
-            # Confirma as exclusões na base de dados
+            cursor.execute("DELETE FROM estoque WHERE produto_produto_id = %s", (id,))
             conexao.commit()
-            
-        except Exception as e:
-            # Se der qualquer erro, desfaz tudo
+        except Exception:
             conexao.rollback()
-            raise e # repassa o erro
-            
+            raise
         finally:
-            cursor.close() # fecha o cursor
-            conexao.close() # fecha a conexão
-        
-        cls.deletar(id) #deleta no Crud_base o produto em si
-        return "Produto deletado com sucesso" #Returna que foi deletado
+            cursor.close()
+            conexao.close()
+
+        cls.deletar(id)
+        return "Produto deletado com sucesso"
     
 
     # ====== Método para atualizar os dados do produto ===== #
@@ -398,3 +388,21 @@ class Produto(Crud_base):
         finally:
             cursor.close() # fecha o cursor
             conexao.close() # fecha a conexão
+
+    @classmethod
+    def contar_pedidos_vinculados(cls, produto_id):
+        conexao = Database.connect()
+        cursor = conexao.cursor(dictionary=True)
+        try:
+            cursor.execute("""
+            SELECT
+              (SELECT COUNT(DISTINCT pedido_entrada_pedido_entrada_id)
+                 FROM item_pedido_entrada WHERE produto_produto_id = %s) AS entradas,
+              (SELECT COUNT(DISTINCT pedido_saida_pedido_saida_id)
+                 FROM item_pedido_saida WHERE produto_produto_id = %s) AS saidas
+            """, (produto_id, produto_id))
+            r = cursor.fetchone()
+            return int(r["entradas"] or 0), int(r["saidas"] or 0)
+        finally:
+            cursor.close()
+            conexao.close()

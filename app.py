@@ -218,7 +218,7 @@ def get_fornecedor_form():
 def get_lista_compra_form():
     return {
         "lista_compra_nome": request.form.get("nome_produto", "").strip(),
-        "lista_compra_quantidade": to_int(request.form.get("quantidade")),
+        "lista_compra_quantidade": request.form.get("quantidade", "").strip(),
         "lista_compra_valor": to_float(request.form.get("custo_compra")),
         "lista_compra_status": request.form.get("status", "Pendente").strip(),
  
@@ -262,9 +262,20 @@ ROTAS_PUBLICAS = {
 
 @app.before_request
 def exigir_login():
+    # 1. Rotas públicas passam direto
     if request.endpoint is None or request.endpoint in ROTAS_PUBLICAS:
         return
-    if "usuario_id" not in session:
+
+    # 2. Não está logado
+    usuario_id = session.get("usuario_id")
+    if not usuario_id:
+        if request.path.startswith("/api/"):
+            return jsonify(erro="não autenticado"), 401
+        return redirect(url_for("novo_login"))
+
+    # 3. Está logado, mas o usuário ainda existe no banco?
+    if not Usuario.buscar_usuario_por_id(usuario_id):
+        session.clear()
         if request.path.startswith("/api/"):
             return jsonify(erro="não autenticado"), 401
         return redirect(url_for("novo_login"))
@@ -1233,43 +1244,25 @@ def atualizar_pedido_saida(pedido_id):
 @app.route("/pedido/excluir/saida/<int:pedido_id>")
 def excluir_pedido_saida(pedido_id):
     try:
-        # 1. Buscar e deletar os itens do pedido de saída primeiro (FK)
-        itens = Item_pedido_saida.buscar_por_pedido(pedido_id)
-        for item in itens:
-            Item_pedido_saida.deletar(item["item_pedido_saida_id"])
-
-        # 2. Deletar o pedido de saída em si
-        Pedido_saida.deletar(pedido_id)
-
-        flash("Pedido de saída excluído com sucesso.", "success")
-        return redirect(url_for("pedidos_cadastrados"))
+        Pedido_saida.excluir_com_estoque(pedido_id)
+        flash("Pedido de saída excluído e estoque devolvido com sucesso.", "success")
     except ValueError as e:
-        flash(str(e), "erro")
-        return redirect(url_for("pedidos_cadastrados"))
+        flash(str(e), "danger")
     except Exception as e:
         flash(f"Erro ao excluir pedido de saída: {e}", "danger")
-        return redirect(url_for("pedidos_cadastrados"))
+    return redirect(url_for("pedidos_cadastrados"))
 
 
 @app.route("/pedido/excluir/entrada/<int:pedido_id>")
 def excluir_pedido_entrada(pedido_id):
     try:
-        # 1. Buscar e deletar os itens do pedido de entrada primeiro (FK)
-        itens = Item_pedido_entrada.buscar_por_pedido_entrada(pedido_id)
-        for item in itens:
-            Item_pedido_entrada.deletar(item["item_pedido_entrada_id"])
-
-        # 2. Deletar o pedido de entrada em si
-        Pedido_entrada.deletar(pedido_id)
-
-        flash("Pedido de entrada excluído com sucesso.", "success")
-        return redirect(url_for("pedidos_cadastrados"))
+        Pedido_entrada.excluir_com_estoque(pedido_id)
+        flash("Pedido de entrada excluído e estoque ajustado com sucesso.", "success")
     except ValueError as e:
-        flash(str(e), "erro")
-        return redirect(url_for("pedidos_cadastrados"))
+        flash(str(e), "danger")
     except Exception as e:
         flash(f"Erro ao excluir pedido de entrada: {e}", "danger")
-        return redirect(url_for("pedidos_cadastrados"))
+    return redirect(url_for("pedidos_cadastrados"))
 
 
 # SALVANDO AS ENTRADAS DE PEDIDOS, SE FOR ENTRADA EXECUTARÁ UM E SE FOR SAÍDA EXECUTARÁ OUTRO #
@@ -1498,19 +1491,23 @@ def gerenciar_perfil_atualizar(usuario_id):
 
     #Tenta achar o usuario pelo id, caso não for encontrado mostra a tela inicial#
     try:
-        dados_usuario = GerenciamentoPerfil.buscar_usuario_por_id(usuario_id)
+        try:
+            dados_usuario = GerenciamentoPerfil.buscar_usuario_por_id(usuario_id)
 
-        if dados_usuario.get("imagem_blob"):
-            dados_usuario["imagem_base64"] = base64.b64encode(
-                dados_usuario["imagem_blob"]
-            ).decode("utf-8")
+            if dados_usuario.get("imagem_blob"):
+                dados_usuario["imagem_base64"] = base64.b64encode(
+                    dados_usuario["imagem_blob"]
+                ).decode("utf-8")
 
-        if not dados_usuario:
-            flash("Usuario não encontrdo", "danger")
-            return redirect(url_for("novo_usuario"))
-        
+            if not dados_usuario:
+                flash("Usuario não encontrdo", "danger")
+                return redirect(url_for("novo_usuario"))
+            
 
-        return render_template("gerenciamento_perfil.html", usuario=dados_usuario)
+            return render_template("gerenciamento_perfil.html", usuario=dados_usuario)
+        except ValueError as e:
+            flash(str(e), "danger")
+            return redirect(url_for("funcionarios"))
     except ValueError as e:
         flash(str(e), "danger")
         return render_template("tela_inicial.html")
@@ -1562,7 +1559,7 @@ def gerenciar_perfil_salvar():
 # ====== Rota que exclui o usuario cadastrado no sistema, se der errado leva para o gerenciamento de perfil ======#
 @app.route("/gerenciar_perfil/excluir/<int:usuario_id>", methods=["POST"])
 def excluir_usuario(usuario_id):
-    if session.get("usuario_cargo") != "Administrador":
+    if session.get("usuario_cargo") != "adm":
         flash("Sem permissão.", "danger")
         return redirect(url_for("inicial"))
     try:
