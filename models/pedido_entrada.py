@@ -113,6 +113,44 @@ class Pedido_entrada(Crud_base):
 
         return resultado
 
+    @classmethod
+    def excluir_com_estoque(cls, pedido_id):
+        conexao = Database.connect()
+        cursor = conexao.cursor(dictionary=True)
+        try:
+            cursor.execute("""
+            SELECT produto_produto_id, item_pedido_entrada_quantidade
+            FROM item_pedido_entrada
+            WHERE pedido_entrada_pedido_entrada_id = %s
+            """, (pedido_id,))
+            itens = cursor.fetchall()
+
+        # Entrada colocou produto no estoque, então apagar tira de volta
+            for item in itens:
+                qtd = int(item["item_pedido_entrada_quantidade"] or 0)
+                if qtd <= 0:
+                    continue
+                cursor.execute("""
+                UPDATE estoque
+                SET estoque_quantidade = estoque_quantidade - %s
+                WHERE produto_produto_id = %s AND estoque_quantidade >= %s
+                """, (qtd, item["produto_produto_id"], qtd))
+                if cursor.rowcount == 0:
+                    raise ValueError(
+                    "Não foi possível excluir este pedido: parte dos produtos "
+                    "já foi utilizada e o estoque atual é menor que a quantidade da entrada."
+                    )
+
+            cursor.execute("DELETE FROM item_pedido_entrada WHERE pedido_entrada_pedido_entrada_id = %s", (pedido_id,))
+            cursor.execute("DELETE FROM pedido_entrada WHERE pedido_entrada_id = %s", (pedido_id,))
+            conexao.commit()
+        except Exception:
+            conexao.rollback()
+            raise
+        finally:
+            cursor.close()
+            conexao.close()
+
 class Item_pedido_entrada(Crud_base): 
     tabela = "item_pedido_entrada" #nome da tabela no banco
     pk = "item_pedido_entrada_id"  #chave primária
@@ -134,7 +172,7 @@ class Item_pedido_entrada(Crud_base):
             Manipular.validar_vazio (self.item_pedido_entrada_lote, "item_pedido_entrada_lote"), #campo não pode ser vazio
             Manipular.validar_vazio (self.item_pedido_entrada_quantidade, "item_pedido_entrada_quantidade"), #campo não pode ser vazio
             Manipular.validar_vazio (self.item_pedido_entrada_valor_unitario, "item_pedido_entrada_valor_unitario"), #campo não pode ser vazio
-            Manipular.validar_numero_negativo (self.item_pedido_entrada_quantidade, "item_pedido_entrada_quantidade"), #campo não pode ter numero negativo
+            Manipular.validar_numero_positivo(self.item_pedido_entrada_quantidade, "item_pedido_entrada_quantidade"), #campo não pode ter numero negativo
             Manipular.validar_numero_negativo (self.item_pedido_entrada_valor_unitario, "item_pedido_entrada_valor_unitario"), #campo não pode ter numero negativo
             Manipular.validar_data(self.item_pedido_entrada_validade, "item_pedido_entrada_validade") #validação da data
         ]

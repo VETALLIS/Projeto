@@ -77,7 +77,7 @@ MQTT_PASSWORD = "12345678"
 MQTT_CLIENT_ID = "esp32-sensores-01"
 
 
-MQTT_TOPIC = b"sensores/leitura"
+MQTT_TOPIC = b"sensores/leitura/vetallis"
 
 
 
@@ -133,7 +133,7 @@ if USAR_LDR:
 # Se ficar instavel, teste 0x48 ou 0x68.
 
 
-RFID_GANHO = 0x68
+RFID_GANHO = 0x48
 
 
 # Quantas leituras seguidas sem cartao para considerar

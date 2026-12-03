@@ -1,5 +1,6 @@
 import requests #importação de biblioteca requisições http e consumir API´s 
 import urllib  #importação de biblioteca requisições http
+import math
 
 class Manipular: #vai comparar a senha inserida com a senha criada para acessar a tela desejada.
     def comparar_criacao_senha(campo1, campo2):
@@ -189,3 +190,16 @@ class Manipular: #vai comparar a senha inserida com a senha criada para acessar 
             except ValueError as e:
                     (f"A {field_name} está com o ano incorreto")
 
+    def validar_numero_positivo(dados, field_name): 
+        try:
+            numero = float(str(dados).replace(",", "."))
+        except (TypeError, ValueError):
+            return f"O campo {field_name} deve ser numérico."
+
+        if not math.isfinite(numero):
+            return f"O campo {field_name} deve ser numérico."
+
+        if numero <= 0:
+            return f"O campo {field_name} deve ser maior que zero."
+
+        return None

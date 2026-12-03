@@ -45,6 +45,9 @@ class Informacao_Produto(Crud_base): # Essa classe representa um produto. O (Cru
 
             produto = cursor.fetchone()   # fetchone pega só uma linha (um produto só)
 
+            if not produto:
+                return None
+
             produto["imagem_base64"] = None
             if produto.get("imagem_blob"):
                 produto["imagem_base64"] = base64.b64encode(produto["imagem_blob"]).decode("utf-8")
